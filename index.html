@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pi app</title>
+<meta name="claude:search" content="A playful pi digit counter. Upright, tapping a ten-slice pie button eats one slice and shows the next ten digits of pi, with a running digit count and a pies-eaten tally. Turned sideways, the digits scroll by like a ticker, and tapping adds lines of smaller digits, up to ten. Navy and white with a cherry accent.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Outfit:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0f2547;--bg2:#17345f;--pie:#ffffff;--ink:#f5f8fc;--mute:#a8b8d2;--cherry:#ff4d6d}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--cherry);outline-offset:3px}
+.gear circle{fill:var(--bg2)}
+.gear{width:44px;height:44px;border:0;border-radius:50%;background:var(--bg2);display:grid;place-items:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#rain{position:fixed;inset:0;width:100%;height:100%;opacity:.4;pointer-events:none}
+#rain[hidden]{display:none}
+#portrait{position:relative;z-index:1;height:100dvh;display:grid;grid-template-rows:auto auto auto 1fr auto;justify-items:center;padding:12px 18px 18px;gap:8px;max-width:560px;margin:0 auto}
+#portrait[hidden]{display:none}
+header{width:100%;display:flex;align-items:center;justify-content:space-between}
+.logo{font:700 34px/1 Outfit,sans-serif}
+.logo small{font:400 15px Outfit,sans-serif;color:var(--mute);margin-left:8px}
+.readout{width:100%;background:var(--bg2);border-radius:22px;padding:22px 12px 14px;text-align:center}
+.digits{font:500 clamp(34px,12vw,76px)/1.1 "DM Mono",monospace;white-space:nowrap}
+.digits .f{color:var(--cherry)}
+.flip{animation:flip .28s ease-out}
+@keyframes flip{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.range{color:var(--mute);font-size:15px;margin-top:6px}
+.count{display:flex;gap:clamp(14px,6vw,34px);justify-content:center;text-align:center;padding-top:4px}
+.count b{display:block;font:700 clamp(24px,7.5vw,44px)/1.05 Outfit,sans-serif;font-variant-numeric:tabular-nums}
+.count span{color:var(--mute);font-size:14px;white-space:nowrap}
+.count .c b{color:var(--cherry)}
+.lap[hidden]{display:none}
+.lap b{display:flex;align-items:center;justify-content:center;gap:6px}
+.lap svg{width:.72em;height:.72em;color:var(--cherry)}
+.count .lap b span{font:inherit;color:inherit}
+.lap.inf svg{display:none}
+.lap.inf b::before{content:"∞";color:var(--cherry)}
+.lap.pop{animation:pop .6s cubic-bezier(.3,1.6,.5,1)}
+.pie{align-self:center;border:0;background:none;padding:0;width:min(82vw,46dvh,360px);aspect-ratio:1;border-radius:50%;touch-action:manipulation}
+.pie svg{width:100%;height:100%;overflow:visible;display:block}
+.pie:active svg{transform:scale(.96)}
+#pieAll{transform-origin:100px 100px}
+.pie svg.f3d{transform:perspective(700px) rotateX(24deg);filter:drop-shadow(0 16px 14px #0007)}
+.pie:active svg.f3d{transform:perspective(700px) rotateX(24deg) scale(.96)}
+#pieSvg .edges{display:none}
+#pieSvg.f3d .edges{display:inline}
+.rbmark{animation:hue 6s linear infinite}
+.rbw .tops{animation:hue 14s linear infinite}
+@keyframes hue{to{filter:hue-rotate(360deg)}}
+.rbpi{font-size:38px;fill:#fff;stroke:var(--bg);stroke-width:6px;paint-order:stroke}
+.sl{fill:var(--pie);stroke:var(--bg);stroke-width:2.5;stroke-linejoin:round;transition:transform .35s ease-in,opacity .35s ease-in}
+.sl.gone{transform:translate(var(--dx),var(--dy));opacity:0}
+.sl.nt{transition:none}
+.crust{fill:none;stroke:#dfe7f3;stroke-width:5}
+.pi-mark{font:700 46px Outfit,sans-serif;fill:var(--cherry);text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.pop{animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{from{transform:scale(.4);opacity:.3}to{transform:none;opacity:1}}
+.hint{margin:0;color:var(--mute);font-size:15px;text-align:center;max-width:32ch}
+</style>
+<canvas id="rain" hidden aria-hidden="true"></canvas>
+<main id="portrait">
+  <header>
+    <span class="logo">π<small>tap the pie</small></span>
+    <button class="gear" data-open aria-label="Settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2.2"/><circle cx="15" cy="12" r="2.2"/><circle cx="7" cy="18" r="2.2"/></svg></button>
+  </header>
+  <section class="readout" aria-live="polite">
+    <div id="digits" class="digits"></div>
+    <div id="range" class="range"></div>
+  </section>
+  <section class="count">
+    <div class="c"><b id="count">10</b><span>digits</span></div>
+    <div><b id="pies">0</b><span>pies eaten</span></div>
+    <div id="lapBox" class="lap" hidden><b><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="3.5"/></svg><span id="laps">0</span></b><span id="lapLbl">full circles</span></div>
+  </section>
+  <button id="pie" class="pie" aria-label="Eat a slice and show the next 10 digits">
+    <svg id="pieSvg" viewBox="0 0 200 200"></svg>
+  </button>
+  <p class="hint">Each slice is 10 digits. Turn your phone sideways to watch pi scroll.</p>
+</main>
+
+<style>
+#land{position:fixed;inset:0}
+#land[hidden]{display:none}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}
+.hud{position:absolute;top:8px;left:16px;right:12px;display:flex;align-items:center;gap:14px;pointer-events:none}
+.hud .logo{font-size:28px}
+#lcount{color:var(--mute);font-size:15px;font-variant-numeric:tabular-nums}
+.hud .gear{margin-left:auto;pointer-events:auto}
+#lhint{position:absolute;bottom:12px;left:0;right:0;text-align:center;color:var(--mute);font-size:14px;pointer-events:none;transition:opacity .6s}
+</style>
+<div id="land" hidden>
+  <canvas id="cv" aria-label="Pi digits scrolling. Tap to change the number of lines."></canvas>
+  <div class="hud">
+    <span class="logo">π</span><span id="lcount"></span>
+    <button class="gear" data-open aria-label="Settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2.2"/><circle cx="15" cy="12" r="2.2"/><circle cx="7" cy="18" r="2.2"/></svg></button>
+  </div>
+  <div id="lhint">Tap to add a line</div>
+</div>
+
+<style>
+#toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,30px);background:var(--cherry);color:var(--bg);font-weight:600;padding:10px 18px;border-radius:999px;opacity:0;transition:.3s;pointer-events:none;width:max-content;max-width:calc(100vw - 32px);text-align:center;z-index:5}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#land:not([hidden])~#toast{bottom:auto;top:14px}
+.sheet{position:fixed;inset:0;background:#0009;display:grid;place-items:end center;z-index:6}
+.sheet[hidden]{display:none}
+.panel{width:min(520px,100%);max-height:100dvh;overflow:auto;background:var(--bg2);border-radius:22px 22px 0 0;padding:20px 20px 26px;display:grid;gap:14px}
+.panel h2{margin:0;font-size:24px}
+.lbl{color:var(--mute);font-size:14px;margin-bottom:-6px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--bg);border-radius:14px;padding:4px}
+.seg button{border:0;background:none;border-radius:10px;min-height:44px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
+input[type=range]{width:100%;accent-color:var(--cherry);height:44px}
+#where{margin:0;color:var(--mute)}
+.btn{border:0;border-radius:14px;min-height:48px;font-weight:600;background:var(--ink);color:var(--bg)}
+.btn.danger{background:none;border:2px solid var(--cherry);color:var(--cherry)}
+.btn.danger.arm{background:var(--cherry);color:var(--bg)}
+.jump[hidden],#colorsBox[hidden],.tease[hidden]{display:none}
+.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;margin-top:8px}
+.sw button{background:var(--bg);color:var(--ink);border:3px solid transparent;border-radius:14px;padding:8px 4px;display:grid;justify-items:center;gap:4px;font-size:13px;line-height:1.2;min-height:44px;box-shadow:inset 0 0 0 1px #8885}
+.sw button[aria-pressed=true]{border-color:var(--cherry)}
+.sw svg{width:40px;height:40px}
+.sw button:disabled{opacity:.55;cursor:default}
+.sw small{display:flex;align-items:center;gap:3px;font-size:11px}
+.sw small svg{width:11px;height:11px}
+.tease{margin:0;color:var(--mute);font-style:italic}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--bg);border-radius:14px;padding:4px;margin-bottom:-4px}
+.tabs button{border:0;background:none;border-radius:10px;min-height:44px;font-size:15px}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);font-weight:600}
+.pager{display:flex;align-items:flex-start;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.pager::-webkit-scrollbar{display:none}
+.pg{flex:0 0 100%;min-width:0;scroll-snap-align:start}
+.pg .sw{margin-top:0}
+.arow{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:center;margin-top:8px}
+.arow .btn[aria-pressed=true]{background:var(--cherry);color:var(--bg)}
+.arow :disabled{opacity:.5}
+.anote{color:var(--mute);font-size:14px}
+.sw .dot,.sw .ic{width:40px;height:40px;display:block;border-radius:50%}
+.sw .ic{border-radius:0}
+html.matrix body{font-family:"DM Mono",ui-monospace,monospace}
+.matrix .digits,.matrix .count b{text-shadow:0 0 14px #00ff41aa}
+.matrix .pie svg{filter:drop-shadow(0 0 12px #00ff4188)}
+.jrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin-top:8px}
+.jrow input{font:16px Outfit,sans-serif;min-height:48px;border-radius:14px;border:2px solid var(--mute);background:var(--bg);color:var(--ink);padding:0 14px}
+.jrow .btn{padding:0 24px}
+</style>
+<div id="toast" role="status"></div>
+<div id="sheet" class="sheet" hidden>
+  <div class="panel" role="dialog" aria-label="Settings">
+    <h2>Settings</h2>
+    <div class="lbl">View</div>
+    <div class="seg" id="view">
+      <button data-v="auto">Auto</button><button data-v="pie">Pie</button><button data-v="ticker">Scroll</button>
+    </div>
+    <label class="lbl" for="speed">Scroll speed</label>
+    <input type="range" id="speed" min="1" max="10" step="1">
+    <div class="tabs" id="tabs" role="tablist">
+      <button role="tab" data-p="0" aria-selected="true">Colors</button><button role="tab" data-p="1" aria-selected="false">Shapes</button><button role="tab" data-p="2" aria-selected="false">Sounds</button><button role="tab" data-p="3" aria-selected="false">Finish</button>
+    </div>
+    <div class="pager" id="pager" tabindex="0" aria-label="Swipe between colors, shapes, sounds and finish">
+      <section class="pg" aria-label="Colors"><div class="sw" id="swatches"></div></section>
+      <section class="pg" aria-label="Shapes"><div class="sw" id="shapes"></div></section>
+      <section class="pg" aria-label="Sounds"><div class="sw" id="sounds"></div></section>
+      <section class="pg" aria-label="Finish"><div class="sw" id="finishes"></div></section>
+    </div>
+    <div><div class="lbl">Auto-eat</div><div class="arow"><button id="autoBtn" class="btn" aria-pressed="false">Off</button><input type="range" id="autoRate" min="1" max="20" step="1" aria-label="Auto-eat speed"></div><div id="autoNote" class="anote"></div></div>
+    <p id="tease" class="tease" hidden></p>
+    <p id="where"></p>
+    <div id="jump" class="jump" hidden>
+      <label class="lbl" for="jumpN">Jump to pie</label>
+      <div class="jrow"><input id="jumpN" type="number" inputmode="numeric" min="0" step="1"><button id="jumpGo" class="btn">Go</button></div>
+    </div>
+    <button id="reset" class="btn danger">Reset to 3.14…</button>
+    <button id="close" class="btn">Done</button>
+  </div>
+</div>
+
+<script>
+{
+let PI = '31415926535897932384626433832795028841971693993751058209749445923078164062862089986280348253421170679821480865132823066470938446095505822317253594081284811174502841027019385211055596446229489549303819644288109756659334461284756482337867831652712019091456485669234603486104543266482133936072602491412737245870066063155881748815209209628292540917153643678925903600113305305488204665213841469519415116094330572703657595919530921861173819326117931051185480744623799627495673518857527248912279381830119491298336733624406566430860213949463952247371907021798609437027705392171762931767523846748184676694051320005681271452635608277857713427577896091736371787214684409012249534301465495853710507922796892589235420199561121290219608640344181598136297747713099605187072113499999983729780499510597317328160963185950244594553469083026425223082533446850352619311881710100031378387528865875332083814206171776691473035982534904287554687311595628638823537875937519577818577805321712268066130019278766111959092164201989380952572010654858632788659361533818279682303019520353018529689957736225994138912497217752834791315155748572424541506959508295331168617278558890750983817546374649393192550604009277016711390098488240128583616035637076601047101819429555961989467678374494482553797747268471040475346462080466842590694912933136770289891521047521620569660240580381501935112533824300355876402474964732639141992726042699227967823547816360093417216412199245863150302861829745557067498385054945885869269956909272107975093029553211653449872027559602364806654991198818347977535663698074265425278625518184175746728909777727938000816470600161452491921732172147723501414419735685481613611573525521334757418494684385233239073941433345477624168625189835694855620992192221842725502542568876717904946016534668049886272327917860857843838279679766814541009538837863609506800642251252051173929848960841284886269456042419652850222106611863067442786220391949450471237137869609563643719172874677646575739624138908658326459958133904780275900';
+const $ = id => document.getElementById(id);
+const KEY = 'pi-app-v1';
+const S = {g:0, t:0, lines:1, speed:3, view:'auto', laps:0, best:0, infinite:false, theme:0, shape:0, finish:0, sound:0, auto:false, autoRate:2};
+// name, background, panel, pie, accent, text, soft text
+const THEMES = [
+  ['ORO navy','#0f2547','#17345f','#ffffff','#ff4d6d','#f5f8fc','#a8b8d2'],
+  ['Blueberry','#23164a','#34246a','#f1ecff','#8fb3ff','#f6f3ff','#b6a9de'],
+  ['Key lime','#f3f7e6','#e2ebc6','#9bc23c','#2f6b1f','#1f2a12','#5b6b45'],
+  ['Pumpkin','#3a1d0c','#552c14','#ff9a3c','#ffe0b8','#fff4ea','#d9b79a'],
+  ['Cherry','#5c0f1f','#7a1a2e','#fff1f3','#ffb3c1','#fff5f7','#e6a5b2'],
+  ['Lemon meringue','#fff9db','#fff0a8','#ffd43b','#e8590c','#3a2e00','#7a6a2c'],
+  ['Chocolate cream','#2b1a14','#3f2820','#f3e3d3','#d9822b','#fbf3ec','#c7ad9b'],
+  ['Mint chip','#0f3b33','#175248','#b8f2e0','#ff6b9a','#effcf8','#9cc9bd'],
+  ['Blackberry','#0d0d12','#1b1b24','#c77dff','#64dfdf','#f2f2f7','#9a9ab0'],
+  ['Strawberry milk','#ffe3ec','#ffc9d9','#ffffff','#d6336c','#4a1023','#8f4d62'],
+  ['Ocean','#023047','#0b4561','#8ecae6','#ffb703','#eef8fc','#9cc3d4'],
+  ['Peach','#fff1e6','#ffd8be','#ff9e7a','#c2410c','#43200f','#8a5a43'],
+  ['Grape soda','#3c096c','#5a189a','#e0aaff','#ffd60a','#faf0ff','#c9a8e6'],
+  ['Paper','#ffffff','#f1f3f5','#212529','#e03131','#111111','#6b7280'],
+  ['Matrix code','#000000','#03120a','#00ff41','#c8ffd6','#00ff41','#2bb455']
+];
+const MATRIX = 14;
+let preview = false;
+const unlocked = i => preview || i <= (S.best | 0);
+const isLight = hex => { const n = parseInt(hex.slice(1), 16); return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 > 150; };
+function applyTheme(){
+  let i = S.theme | 0; if (!unlocked(i)) i = 0;
+  const t = THEMES[i] || THEMES[0], r = document.documentElement.style;
+  document.documentElement.classList.toggle('matrix', i === MATRIX);
+  if (typeof setRain === 'function') setRain(i === MATRIX && !isLand);
+  ['--bg','--bg2','--pie','--cherry','--ink','--mute'].forEach((k, j) => r.setProperty(k, t[j + 1]));
+  r.colorScheme = isLight(t[1]) ? 'light' : 'dark';
+}
+const lapsTxt = () => S.laps ? ` · ${fmt(S.laps)} full circle${S.laps === 1 ? '' : 's'}` : '';
+function fullCircle(){
+  S.laps++;
+  if (S.laps >= 314 && !S.infinite){ S.infinite = true; toast('Full circle #314! Infinity mode: pi never starts over now'); }
+  else { feyn = false; toast(`Full circle #${fmt(S.laps)}! Back to 3.14`); }
+
+  const was = S.best | 0; S.best = Math.max(was, S.laps);
+  const got = REWARDS.filter(r => r.at > was && r.at <= S.best).map(r => r.name);
+  if (got.length) setTimeout(() => toast(`You unlocked ${got.join(' + ')}! Find it in Settings`), 2500);
+  const b = $('lapBox'); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
+}
+const WORKER_SRC = `
+function isqrt(n){ if(n<2n)return n; let x=BigInt('1'+'0'.repeat(Math.ceil(n.toString().length/2))); for(;;){const y=(x+n/x)>>1n; if(y>=x)return x; x=y;} }
+function chud(digits){
+  const C=640320n**3n/24n;
+  function bs(a,b){
+    if(b-a===1n){ let P,Q; if(a===0n){P=1n;Q=1n;}else{P=(6n*a-5n)*(2n*a-1n)*(6n*a-1n);Q=a*a*a*C;}
+      let T=P*(13591409n+545140134n*a); if(a&1n)T=-T; return [P,Q,T]; }
+    const m=(a+b)/2n, x=bs(a,m), y=bs(m,b);
+    return [x[0]*y[0], x[1]*y[1], y[1]*x[2]+x[0]*y[2]];
+  }
+  const r=bs(0n,BigInt(Math.floor((digits+30)/14.18)+2));
+  const one=10n**BigInt(digits+30);
+  return ((r[1]*426880n*isqrt(10005n*one*one))/r[2]).toString().slice(0,digits);
+}
+onmessage=e=>postMessage(chud(e.data));`;
+let busy = false, worker = null;
+const infOn = () => S.infinite || preview;
+function ensureDigits(){
+  if (busy || PI.length < 100000 || !(infOn() || S.laps >= 313)) return;
+  const here = isLand ? digitOf(S.t + S.lines * (cpl || 1)) : (S.g + 1) * 10;
+  if (PI.length - here > 40000) return;
+  busy = true;
+  try {
+    worker = worker || new Worker(URL.createObjectURL(new Blob([WORKER_SRC], {type: 'text/javascript'})));
+    worker.onmessage = e => { const s = e.data; if (s && s.length > PI.length && s.startsWith(PI.slice(0, 100))) PI = s; busy = false; };
+    worker.onerror = () => { busy = false; };
+    worker.postMessage(PI.length * 2);
+  } catch (err) { busy = false; }
+}
+const F0 = 762, F1 = 767; // Feynman point: six 9s (0-based digit index)
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch(e) {}
+const save = () => {
+  if (isLand === true) S.g = Math.floor(digitOf(Math.max(S.t, 0)) / 10);
+  else if (isLand === false) S.t = charOf(S.g * 10);
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {}
+};
+
+fetch('pi.txt').then(r => r.ok ? r.text() : '').then(s => {
+  s = s.trim();
+  if (s.length > PI.length && s.startsWith(PI.slice(0, 50))) PI = s;
+}).catch(() => {});
+
+const fmt = n => n.toLocaleString();
+let toastT;
+function toast(msg){
+  const t = $('toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2300);
+}
+const buzz = () => { try { navigator.vibrate && navigator.vibrate(8); } catch(e) {} };
+
+/* ---------- rewards: shapes, finishes, sounds, auto-eat ---------- */
+const rad = a => a * Math.PI / 180;
+const ngon = (n, a0 = -90, rr = null) => Array.from({length: n}, (_, i) => { const a = rad(a0 + 360 * i / n), r = rr ? rr[i % rr.length] : 1; return [r * Math.cos(a), r * Math.sin(a)]; });
+function fit(pts, size, box){
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const k = size / Math.max(x1 - x0, y1 - y0), ox = 100 - (x0 + x1) / 2 * k, oy = 100 - (y0 + y1) / 2 * k;
+  const d = 'M' + pts.map(p => (p[0] * k + ox).toFixed(1) + ' ' + (p[1] * k + oy).toFixed(1)).join('L') + 'Z';
+  return {c: `<path d="${d}"/>`, cx: box ? 100 : ox, cy: box ? 100 : oy};
+}
+const sample = (n, f) => Array.from({length: n}, (_, i) => f(i / n * Math.PI * 2));
+function reuleaux(){
+  const v = ngon(3), pts = [];
+  for (let i = 0; i < 3; i++){
+    const a = v[i], b = v[(i + 1) % 3], c = v[(i + 2) % 3], s = Math.hypot(a[0] - c[0], a[1] - c[1]);
+    const t0 = Math.atan2(a[1] - c[1], a[0] - c[0]); let dt = Math.atan2(b[1] - c[1], b[0] - c[0]) - t0;
+    while (dt > Math.PI) dt -= 2 * Math.PI; while (dt < -Math.PI) dt += 2 * Math.PI;
+    for (let j = 0; j < 24; j++){ const t = t0 + dt * j / 24; pts.push([c[0] + s * Math.cos(t), c[1] + s * Math.sin(t)]); }
+  }
+  return pts;
+}
+function koch(){
+  let p = ngon(3);
+  for (let it = 0; it < 3; it++){
+    const q = [];
+    p.forEach((a, i) => {
+      const b = p[(i + 1) % p.length], dx = (b[0] - a[0]) / 3, dy = (b[1] - a[1]) / 3;
+      const p1 = [a[0] + dx, a[1] + dy], p3 = [a[0] + 2 * dx, a[1] + 2 * dy], ang = Math.atan2(dy, dx) - Math.PI / 3, L = Math.hypot(dx, dy);
+      q.push(a, p1, [p1[0] + L * Math.cos(ang), p1[1] + L * Math.sin(ang)], p3);
+    });
+    p = q;
+  }
+  return p;
+}
+const SHAPES = [
+  ['Pie', () => ({c: '<circle cx="100" cy="100" r="90"/>', cx: 100, cy: 100})],
+  ['Triangle', () => fit(ngon(3), 196)],
+  ['Square', () => fit(ngon(4, -45), 164)],
+  ['Pentagon', () => fit(ngon(5), 186)],
+  ['Hexagon', () => fit(ngon(6, 0), 186)],
+  ['Octagon', () => fit(ngon(8, -22.5), 180)],
+  ['Decagon', () => fit(ngon(10), 182)],
+  ['Star', () => fit(ngon(20, -90, [1, .5]), 196)],
+  ['Heart', () => fit(sample(160, t => [16 * Math.sin(t) ** 3, -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t))]), 188, true)],
+  ['Donut', () => ({c: '<path clip-rule="evenodd" fill-rule="evenodd" d="M10 100a90 90 0 1 0 180 0a90 90 0 1 0-180 0ZM66 100a34 34 0 1 0 68 0a34 34 0 1 0-68 0Z"/>', cx: 100, cy: 100})],
+  ['Reuleaux', () => fit(reuleaux(), 184)],
+  ['Cardioid', () => fit(sample(180, t => [2 * Math.sin(t) - Math.sin(2 * t), -(2 * Math.cos(t) - Math.cos(2 * t))]), 184, true)],
+  ['Rose', () => fit(sample(400, t => { const r = Math.abs(Math.cos(5 * t)); return [r * Math.cos(t), r * Math.sin(t)]; }), 194)],
+  ['Snowflake', () => fit(koch(), 194)],
+  ['Pi', () => ({c: '<text x="100" y="96" font-size="250" font-family="Outfit,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central">π</text>', cx: 100, cy: 104, noMark: true})]
+].map(([n, f]) => [n, f()]);
+const shapeAt = i => i ? 30 + i : 0;
+const FINISHES = [['Classic', 0], ['Silver 3D', 100], ['Gold 3D', 200], ['Rainbow ∞', 314]];
+const SOUNDS = [
+  ['Off', 0],
+  ['Piano', 45, {w: 'triangle', o: 1, d: .9, v: .28, h: [2]}],
+  ['Music box', 50, {w: 'sine', o: 4, d: 1.1, v: .18}],
+  ['Marimba', 55, {w: 'sine', o: 1, d: .35, v: .4, h: [4]}],
+  ['Bells', 60, {w: 'sine', o: 2, d: 1.6, v: .16, fm: 3.5}],
+  ['Harp', 65, {w: 'triangle', o: 2, d: .8, v: .22, lp: 2400}],
+  ['8-bit', 70, {w: 'square', o: 2, d: .16, v: .07}],
+  ['Synth', 75, {w: 'sawtooth', o: 1, d: .6, v: .1, lp: 1600, a: .03}],
+  ['Steel drum', 80, {w: 'sine', o: 2, d: .55, v: .22, bend: 1.08, h: [2]}],
+  ['Bass', 85, {w: 'sawtooth', o: .5, d: .45, v: .16, lp: 500}],
+  ['Flute', 90, {w: 'sine', o: 2, d: .5, v: .2, vib: 1, a: .05}],
+  ['Space', 95, {w: 'sine', o: 2, d: 1.4, v: .14, echo: 1}],
+  ['Pi chord', 99, {w: 'triangle', o: 1, d: 1, v: .12, h: [1.25, 1.5]}]
+];
+const has = at => preview || at <= (S.best | 0);
+const shapeIdx = () => { const i = S.shape | 0; return SHAPES[i] && has(shapeAt(i)) ? i : 0; };
+const finIdx = () => { const i = S.finish | 0; return FINISHES[i] && has(FINISHES[i][1]) ? i : 0; };
+const soundIdx = () => { const i = S.sound | 0; return SOUNDS[i] && has(SOUNDS[i][1]) ? i : 0; };
+const REWARDS = [
+  ...THEMES.slice(1).map((t, i) => ({at: i + 1, name: `${t[0]} colors`})),
+  ...SHAPES.slice(1).map((s, i) => ({at: shapeAt(i + 1), name: `${s[0]} shape`})),
+  ...SOUNDS.slice(1).map(s => ({at: s[1], name: `${s[0]} sound`})),
+  {at: 100, name: 'Silver 3D'}, {at: 200, name: 'Gold 3D'}, {at: 314, name: 'Rainbow ∞ and Auto-eat'}
+];
+
+/* sound: each digit is a note of a pentatonic scale */
+let ac = null, bus = null, echo = null, lastNote = 0;
+function audio(){
+  try {
+    if (!ac){
+      const A = window.AudioContext || window.webkitAudioContext; if (!A) return null;
+      ac = new A(); bus = ac.createGain(); bus.gain.value = .7; bus.connect(ac.destination);
+      const d = ac.createDelay(1), fb = ac.createGain(), wet = ac.createGain();
+      d.delayTime.value = .28; fb.gain.value = .45; wet.gain.value = .5;
+      d.connect(fb); fb.connect(d); d.connect(wet); wet.connect(ac.destination);
+      echo = ac.createGain(); echo.connect(d); echo.connect(bus);
+    }
+    if (ac.state === 'suspended') ac.resume();
+  } catch (e) { ac = null; }
+  return ac;
+}
+const STEPS = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21];
+function note(digit, t, p, ratio = 1, vol = 1){
+  const f = 261.63 * 2 ** (STEPS[digit] / 12) * p.o * ratio;
+  const o = ac.createOscillator(), g = ac.createGain(); o.type = p.w;
+  o.frequency.setValueAtTime(p.bend ? f * p.bend : f, t);
+  if (p.bend) o.frequency.exponentialRampToValueAtTime(f, t + .08);
+  let n = o;
+  if (p.lp){ const fl = ac.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = p.lp; o.connect(fl); n = fl; }
+  if (p.fm){ const m = ac.createOscillator(), mg = ac.createGain(); m.frequency.value = f * p.fm; mg.gain.setValueAtTime(f * 1.2, t); mg.gain.exponentialRampToValueAtTime(1, t + p.d); m.connect(mg); mg.connect(o.frequency); m.start(t); m.stop(t + p.d + .05); }
+  if (p.vib){ const l = ac.createOscillator(), lg = ac.createGain(); l.frequency.value = 5.5; lg.gain.value = f * .012; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t + p.d + .05); }
+  n.connect(g); g.connect(p.echo ? echo : bus);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(p.v * vol, t + (p.a || .005)); g.gain.exponentialRampToValueAtTime(.0001, t + p.d);
+  o.start(t); o.stop(t + p.d + .05);
+  if (ratio === 1 && p.h) p.h.forEach(r => note(digit, t, p, r, .45));
+}
+function playDigits(str, span = .45){
+  const i = soundIdx(); if (!i || !str || !audio()) return;
+  try { const p = SOUNDS[i][2], t0 = ac.currentTime + .01; for (let j = 0; j < str.length; j++) note(+str[j], t0 + span * j / str.length, p); } catch (e) {}
+}
+
+/* ---------- portrait: the pie ---------- */
+const svg = $('pieSvg');
+let pairs = [], pieAll = null;
+function buildPie(){
+  const sh = SHAPES[shapeIdx()][1], fin = finIdx(), cx = sh.cx, cy = sh.cy, WR = 170;
+  const wedge = k => { const a0 = rad(-90 + 36 * k), a1 = rad(-54 + 36 * k), p = a => `${(cx + WR * Math.cos(a)).toFixed(1)} ${(cy + WR * Math.sin(a)).toFixed(1)}`; return `M${cx.toFixed(1)} ${cy.toFixed(1)}L${p(a0)}A${WR} ${WR} 0 0 1 ${p(a1)}Z`; };
+  const off = k => { const am = rad(-72 + 36 * k); return `--dx:${(Math.cos(am) * 60).toFixed(1)}px;--dy:${(Math.sin(am) * 60).toFixed(1)}px`; };
+  const top = k => fin === 3 ? `hsl(${k * 36} 90% 62%)` : fin === 1 ? 'url(#silver)' : fin === 2 ? 'url(#gold)' : '';
+  const side = k => fin === 3 ? `hsl(${k * 36} 75% 34%)` : fin === 1 ? '#5f6872' : '#7a5608';
+  const ks = [...Array(10).keys()];
+  const mark = sh.noMark ? '' : fin === 3
+    ? `<g class="rbmark"><path d="M100 100C112 78 146 78 146 100C146 122 112 122 100 100C88 78 54 78 54 100C54 122 88 122 100 100Z" fill="none" stroke="url(#rbg)" stroke-width="9" stroke-linecap="round"/><text class="pi-mark rbpi" x="100" y="100">π</text></g>`
+    : `<text class="pi-mark" x="100" y="100">π</text>`;
+  svg.setAttribute('class', fin ? 'f3d' + (fin === 3 ? ' rbw' : '') : '');
+  svg.innerHTML = `<defs><clipPath id="shp" clipPathUnits="userSpaceOnUse">${sh.c}</clipPath>
+<linearGradient id="silver" gradientUnits="userSpaceOnUse" x1="20" y1="10" x2="180" y2="190"><stop offset="0" stop-color="#ffffff"/><stop offset=".35" stop-color="#c3cad2"/><stop offset=".55" stop-color="#8e98a3"/><stop offset=".8" stop-color="#eef1f5"/><stop offset="1" stop-color="#a7b0ba"/></linearGradient>
+<linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="20" y1="10" x2="180" y2="190"><stop offset="0" stop-color="#fff4b8"/><stop offset=".35" stop-color="#f2c230"/><stop offset=".55" stop-color="#b8860b"/><stop offset=".8" stop-color="#ffe17a"/><stop offset="1" stop-color="#c8961a"/></linearGradient>
+<linearGradient id="rbg" gradientUnits="userSpaceOnUse" x1="54" y1="0" x2="146" y2="0"><stop offset="0" stop-color="#ff4d4d"/><stop offset=".2" stop-color="#ffb020"/><stop offset=".4" stop-color="#ffe34d"/><stop offset=".6" stop-color="#4dd97a"/><stop offset=".8" stop-color="#4da6ff"/><stop offset="1" stop-color="#b36bff"/></linearGradient></defs>
+<g id="pieAll"><g class="edges">${ks.map(k => `<g class="sl" style="${off(k)}"><path d="${wedge(k)}" clip-path="url(#shp)" transform="translate(0 10)" fill="${fin ? side(k) : 'none'}"/></g>`).join('')}</g>
+<g class="tops">${ks.map(k => `<g class="sl" style="${off(k)}"><path d="${wedge(k)}" clip-path="url(#shp)"${top(k) ? ` style="fill:${top(k)}"` : ''}/></g>`).join('')}</g>${mark}</g>`;
+  const e = [...svg.querySelectorAll('.edges .sl')], t = [...svg.querySelectorAll('.tops .sl')];
+  pairs = ks.map(k => [t[k], e[k]]);
+  pieAll = $('pieAll');
+}
+function renderPie(){
+  const eaten = S.g % 10;
+  pairs.forEach((p, k) => p.forEach(s => s.classList.toggle('gone', k < eaten)));
+}
+let refillT = null;
+function finishRefill(){
+  clearTimeout(refillT); refillT = null;
+  const all = pairs.flat();
+  all.forEach(s => { s.classList.add('nt'); s.classList.remove('gone'); });
+  pieAll.classList.remove('pop'); void pieAll.getBoundingClientRect(); pieAll.classList.add('pop');
+  requestAnimationFrame(() => requestAnimationFrame(() => all.forEach(s => s.classList.remove('nt'))));
+  renderPie();
+}
+
+function renderDigits(){
+  const g = S.g, s = PI.slice(g*10, g*10 + 10);
+  let html = '';
+  for (let i = 0; i < s.length; i++){
+    const d = g*10 + i;
+    html += `<span${d >= F0 && d <= F1 ? ' class="f"' : ''}>${s[i]}</span>`;
+    if (d === 0) html += '.';
+  }
+  const el = $('digits');
+  el.innerHTML = html;
+  el.classList.remove('flip'); void el.offsetWidth; el.classList.add('flip');
+  $('range').textContent = g === 0 ? 'the first 10 digits' : `digits ${fmt(g*10 + 1)} to ${fmt(g*10 + 10)}`;
+  $('count').textContent = fmt((g + 1) * 10);
+  $('pies').textContent = fmt(Math.floor(g / 10));
+  $('lapBox').hidden = !S.laps;
+  $('laps').textContent = fmt(S.laps);
+  $('lapLbl').textContent = S.laps === 1 ? 'full circle' : 'full circles';
+  $('lapBox').classList.toggle('inf', !!S.infinite);
+}
+
+let autoT = null, autoSaveT = 0;
+function eat(auto){
+  ensureDigits();
+  if ((S.g + 2) * 10 > PI.length){
+    if (PI.length < 100000 || infOn()){ if (!auto) toast(busy ? 'Calculating more pi…' : 'Loading more digits…'); return; }
+    if (!auto) buzz();
+    fullCircle();
+    if (!S.infinite){ S.g = 0; renderDigits(); finishRefill(); save(); playDigits(PI.slice(0, 10)); return; }
+    renderDigits(); save(); ensureDigits();
+    if ((S.g + 2) * 10 > PI.length) return;
+  }
+  if (refillT) finishRefill();
+  S.g++; if (!auto) buzz();
+  renderDigits();
+  const str = PI.slice(S.g * 10, S.g * 10 + 10), rate = S.autoRate || 2;
+  if (auto && rate > 4) playDigits(str.slice(-1), 0); else playDigits(str, auto ? Math.min(.45, .8 / rate) : .45);
+  if (S.g % 10 === 0){
+    pairs[9].forEach(s => s.classList.add('gone'));
+    refillT = setTimeout(finishRefill, 380);
+    if (!auto || rate <= 4) toast(`Pie #${fmt(S.g / 10)} eaten!`);
+  } else renderPie();
+  if (S.g === 76) toast('Feynman point: six 9s in a row!');
+  if (!auto || Date.now() - autoSaveT > 1000){ autoSaveT = Date.now(); save(); }
+}
+$('pie').addEventListener('click', () => { audio(); eat(false); });
+function syncAuto(){
+  clearInterval(autoT); autoT = null;
+  if (S.auto && has(314) && isLand === false && !document.hidden) autoT = setInterval(() => eat(true), 1000 / (S.autoRate || 2));
+}
+
+/* ---------- landscape: the ticker ---------- */
+const cv = $('cv'), ctx = cv.getContext('2d');
+let W, H, fs, cw, cpl, lineH, top0, m, off = 0, last = 0, raf = 0, pxs = 0, shown = '', feyn = false, saveT = 0;
+const charAt = c => c === 0 ? PI[0] : c === 1 ? '.' : PI[c - 1];
+const digitOf = c => c === 0 ? 0 : c === 1 ? 0 : c - 1;
+const charOf = d => d === 0 ? 0 : d + 1;
+const font = size => `500 ${size}px "DM Mono", ui-monospace, monospace`;
+
+function layout(){
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  W = innerWidth; H = innerHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const hud = 60, avail = H - hud - 34;
+  lineH = avail / S.lines;
+  const fs1 = Math.min(avail * 0.8, H * 0.42);
+  fs = Math.min(lineH * 0.8, fs1);
+  ctx.font = font(fs);
+  cw = ctx.measureText('0').width;
+  cpl = Math.max(1, Math.floor((W - 32) / cw));
+  m = (W - cpl * cw) / 2;
+  top0 = hud + (avail - lineH * S.lines) / 2;
+  ctx.font = font(fs1);
+  pxs = S.speed * ctx.measureText('0').width * 0.9;
+}
+
+function draw(){
+  const css = getComputedStyle(document.documentElement);
+  const bg = css.getPropertyValue('--bg').trim(), ink = css.getPropertyValue('--ink').trim(), hot = css.getPropertyValue('--cherry').trim();
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  ctx.save();
+  ctx.beginPath(); ctx.rect(m, 0, cpl * cw, H); ctx.clip();
+  ctx.font = font(fs); ctx.textBaseline = 'middle';
+  if (document.documentElement.classList.contains('matrix') && S.lines <= 4){ ctx.shadowColor = ink; ctx.shadowBlur = fs * 0.12; }
+  for (let i = 0; i < S.lines; i++){
+    const y = top0 + lineH * i + lineH / 2;
+    for (let j = 0; j <= cpl; j++){
+      const c = S.t + i * cpl + j, ch = charAt(c);
+      if (!ch) continue;
+      const d = digitOf(c);
+      ctx.fillStyle = c > 1 && d >= F0 && d <= F1 ? hot : ink;
+      ctx.fillText(ch, m + j * cw - off, y);
+    }
+  }
+  ctx.restore();
+  const fw = Math.min(cw * 0.9, 60);
+  for (const [x0, x1] of [[m, m + fw], [m + cpl * cw, m + cpl * cw - fw]]){
+    const gr = ctx.createLinearGradient(x0, 0, x1, 0);
+    gr.addColorStop(0, bg); gr.addColorStop(1, bg + '00');
+    ctx.fillStyle = gr; ctx.fillRect(Math.min(x0, x1), 0, fw, H);
+  }
+  const newest = digitOf(S.t + S.lines * cpl - 1) + 1;
+  const txt = `digit ${fmt(newest)} · ${fmt(Math.floor(newest / 100))} pies${lapsTxt()}`;
+  if (txt !== shown){ $('lcount').textContent = txt; shown = txt; }
+  if (!feyn && newest - 1 >= F1 && digitOf(Math.max(S.t, 2)) <= F0){ feyn = true; toast('Feynman point: six 9s in a row!'); }
+}
+
+function loop(ts){
+  const dt = last ? Math.min(0.1, (ts - last) / 1000) : 0; last = ts;
+  off += pxs * dt;
+  let moved = false; while (off >= cw){ off -= cw; S.t++; moved = true; }
+  if (moved && ac && soundIdx() && ts - lastNote > 90){ lastNote = ts; playDigits(PI[digitOf(S.t + S.lines * cpl - 1)] || '', 0); }
+  if (S.t + S.lines * cpl - 1 > PI.length){
+    if (PI.length >= 100000 && !infOn()){ fullCircle(); if (!S.infinite){ S.t = 0; off = 0; } save(); }
+    if (S.t + S.lines * cpl - 1 > PI.length){ S.t = Math.max(0, PI.length + 1 - S.lines * cpl); off = 0; }
+  }
+  if (ts - saveT > 1000) ensureDigits();
+  draw();
+  if (ts - saveT > 2000){ saveT = ts; save(); }
+  raf = requestAnimationFrame(loop);
+}
+const startLoop = () => { if (!raf){ last = 0; raf = requestAnimationFrame(loop); } };
+const stopLoop = () => { cancelAnimationFrame(raf); raf = 0; };
+
+let hintT;
+function hint(msg){
+  const h = $('lhint'); h.textContent = msg; h.style.opacity = 1;
+  clearTimeout(hintT); hintT = setTimeout(() => h.style.opacity = 0, 2200);
+}
+cv.addEventListener('click', () => {
+  audio();
+  S.lines = S.lines % 10 + 1; buzz();
+  layout(); draw(); save();
+  hint(S.lines === 1 ? '1 line · tap to add more' : `${S.lines} lines${S.lines === 10 ? ' · tap to go back to 1' : ''}`);
+});
+
+/* ---------- switching views ---------- */
+let isLand = null;
+const landMQ = matchMedia('(orientation: landscape)');
+function mode(){
+  const land = S.view === 'ticker' || (S.view === 'auto' && landMQ.matches);
+  if (land === isLand){ if (land) layout(); return; }
+  const first = isLand === null;
+  isLand = land;
+  if (land){
+    if (!first) S.t = charOf(S.g * 10);
+    off = 0;
+    $('portrait').hidden = true; $('land').hidden = false;
+    layout(); startLoop(); hint('Tap to add a line'); applyTheme();
+  } else {
+    stopLoop();
+    if (!first) S.g = Math.max(0, Math.floor(digitOf(Math.max(S.t, 0)) / 10));
+    $('land').hidden = true; $('portrait').hidden = false;
+    renderDigits(); renderPie(); applyTheme();
+  }
+  syncAuto();
+  save();
+}
+landMQ.addEventListener('change', mode);
+addEventListener('resize', () => { if (isLand) layout(); if (rainOn) rainSize(); });
+
+/* ---------- Matrix code rain (pi digits) ---------- */
+const rain = $('rain'), rx = rain.getContext('2d');
+let rainOn = false, rainRaf = 0, drops = [], rainLast = 0, rainI = 0;
+function rainSize(){
+  const d = Math.min(devicePixelRatio || 1, 2);
+  rain.width = innerWidth * d; rain.height = innerHeight * d; rx.setTransform(d, 0, 0, d, 0, 0);
+  drops = Array.from({length: Math.ceil(innerWidth / 18)}, () => Math.random() * -40);
+  rx.fillStyle = '#000'; rx.fillRect(0, 0, innerWidth, innerHeight);
+}
+function rainTick(ts){
+  rainRaf = requestAnimationFrame(rainTick);
+  if (ts - rainLast < 55) return; rainLast = ts;
+  rx.fillStyle = 'rgba(0,0,0,0.09)'; rx.fillRect(0, 0, innerWidth, innerHeight);
+  rx.font = '15px "DM Mono", monospace';
+  for (let i = 0; i < drops.length; i++){
+    const y = drops[i] * 18;
+    if (y > 0){ rx.fillStyle = Math.random() < 0.1 ? '#c8ffd6' : '#00ff41'; rx.fillText(PI[rainI++ % PI.length], i * 18 + 2, y); }
+    if (y > innerHeight && Math.random() > 0.975) drops[i] = 0;
+    drops[i]++;
+  }
+}
+function setRain(on){
+  on = on && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (on === rainOn) return;
+  rainOn = on; rain.hidden = !on;
+  if (on){ rainSize(); rainRaf = requestAnimationFrame(rainTick); } else cancelAnimationFrame(rainRaf);
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) { stopLoop(); save(); } else if (isLand) startLoop(); syncAuto(); });
+
+/* ---------- settings ---------- */
+const FIN_BG = ['var(--pie)', 'linear-gradient(135deg,#fff,#c3cad2 35%,#8e98a3 55%,#eef1f5 80%,#a7b0ba)', 'linear-gradient(135deg,#fff4b8,#f2c230 35%,#b8860b 55%,#ffe17a 80%,#c8961a)', 'conic-gradient(#ff4d4d,#ffb020,#ffe34d,#4dd97a,#4da6ff,#b36bff,#ff4d4d)'];
+const NOTE = '<svg class="ic" viewBox="0 0 40 40" aria-hidden="true"><path d="M16 28V10l14-3v18" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><circle cx="12.5" cy="28" r="4.5" fill="currentColor"/><circle cx="26.5" cy="25" r="4.5" fill="currentColor"/></svg>';
+function paintSettings(){
+  document.querySelectorAll('#view button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S.view));
+  $('speed').value = S.speed;
+  const nx = REWARDS.filter(r => r.at > (S.best | 0)).sort((a, b) => a.at - b.at)[0];
+  $('tease').hidden = !nx || preview;
+  if (nx) $('tease').textContent = `Next unlock: ${nx.name} at full circle ${fmt(nx.at)}`;
+  $('swatches').innerHTML = THEMES.map((t, i) => { const ok = unlocked(i); return `<button data-t="${i}" aria-pressed="${i === (S.theme | 0)}"${ok ? '' : ' disabled'} aria-label="${t[0]}${ok ? '' : ', unlocks at full circle ' + i}" style="background:${t[1]};color:${t[5]}"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="${t[3]}"/><circle cx="20" cy="20" r="5" fill="${t[4]}"/></svg>${t[0]}${ok ? '' : `<small><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="5.5" width="8" height="5.5" rx="1.2" fill="currentColor"/><path d="M3.8 5.5V4a2.2 2.2 0 0 1 4.4 0v1.5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>Full circle ${i}</small>`}</button>`; }).join('');
+  const LK = at => `<small><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="5.5" width="8" height="5.5" rx="1.2" fill="currentColor"/><path d="M3.8 5.5V4a2.2 2.2 0 0 1 4.4 0v1.5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>Full circle ${at}</small>`;
+  const pick = (id, list, sel) => { $(id).innerHTML = list.map((it, i) => { const ok = has(it.at); return `<button data-i="${i}" aria-pressed="${i === sel}"${ok ? '' : ' disabled'} aria-label="${it.name}${ok ? '' : ', unlocks at full circle ' + it.at}">${it.icon}${it.name}${ok ? '' : LK(it.at)}</button>`; }).join(''); };
+  pick('shapes', SHAPES.map((s, i) => ({name: s[0], at: shapeAt(i), icon: `<svg class="ic" viewBox="-6 -6 212 212" aria-hidden="true" style="fill:var(--pie)">${s[1].c}</svg>`})), shapeIdx());
+  pick('finishes', FINISHES.map((f, i) => ({name: f[0], at: f[1], icon: `<span class="dot" style="background:${FIN_BG[i]}"></span>`})), finIdx());
+  pick('sounds', SOUNDS.map(s => ({name: s[0], at: s[1], icon: NOTE})), soundIdx());
+  const aok = has(314), rate = S.autoRate || 2;
+  $('autoBtn').disabled = !aok; $('autoRate').disabled = !aok;
+  $('autoBtn').textContent = S.auto && aok ? 'On' : 'Off'; $('autoBtn').setAttribute('aria-pressed', !!(S.auto && aok));
+  $('autoRate').value = rate;
+  $('autoNote').textContent = aok ? `${rate} tap${rate === 1 ? '' : 's'} a second` : 'Unlocks at full circle 314';
+  const at = isLand ? digitOf(S.t + S.lines * (cpl || 1) - 1) + 1 : (S.g + 1) * 10;
+  $('where').textContent = `You’re at digit ${fmt(at)}, ${fmt(Math.floor(at / 100))} pies eaten${lapsTxt().replace(' ·', ',')}.`;
+}
+const sheet = $('sheet');
+document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); paintSettings(); sheet.hidden = false; goPage(page, false); $('close').focus(); }));
+const closeSheet = () => { sheet.hidden = true; $('jump').hidden = true; disarm(); };
+$('close').addEventListener('click', closeSheet);
+sheet.addEventListener('click', e => { if (e.target === sheet) closeSheet(); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !sheet.hidden) closeSheet(); });
+$('view').addEventListener('click', e => {
+  const v = e.target.closest('button')?.dataset.v; if (!v) return;
+  S.view = v; paintSettings(); mode(); save();
+});
+$('swatches').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  S.theme = +b.dataset.t; applyTheme(); paintSettings(); save();
+});
+const pager = $('pager'), tabs = [...$('tabs').children];
+let page = 0;
+const goPage = (i, smooth = true) => { page = Math.max(0, Math.min(3, i)); pager.scrollTo({left: page * (pager.clientWidth + 16), behavior: smooth ? 'smooth' : 'auto'}); markTab(); };
+const markTab = () => tabs.forEach((t, i) => t.setAttribute('aria-selected', i === page));
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) goPage(+b.dataset.p); });
+pager.addEventListener('scroll', () => { const i = Math.round(pager.scrollLeft / (pager.clientWidth + 16)); if (i !== page){ page = i; markTab(); } }, {passive: true});
+pager.addEventListener('keydown', e => { if (e.key === 'ArrowRight') goPage(page + 1); if (e.key === 'ArrowLeft') goPage(page - 1); });
+const pickIdx = e => { const b = e.target.closest('button'); return b && !b.disabled ? +b.dataset.i : null; };
+$('shapes').addEventListener('click', e => { const i = pickIdx(e); if (i === null) return; S.shape = i; buildPie(); renderPie(); paintSettings(); save(); });
+$('finishes').addEventListener('click', e => { const i = pickIdx(e); if (i === null) return; S.finish = i; buildPie(); renderPie(); paintSettings(); save(); });
+$('sounds').addEventListener('click', e => { const i = pickIdx(e); if (i === null) return; S.sound = i; audio(); playDigits('3141592653'); paintSettings(); save(); });
+$('autoBtn').addEventListener('click', () => { S.auto = !S.auto; audio(); paintSettings(); syncAuto(); save(); });
+$('autoRate').addEventListener('input', e => { S.autoRate = +e.target.value; paintSettings(); syncAuto(); save(); });
+$('speed').addEventListener('input', e => { S.speed = +e.target.value; if (isLand) layout(); save(); });
+let armT;
+function disarm(){ clearTimeout(armT); $('reset').classList.remove('arm'); $('reset').textContent = 'Reset to 3.14…'; }
+$('reset').addEventListener('click', () => {
+  const b = $('reset');
+  if (!b.classList.contains('arm')){
+    b.classList.add('arm'); b.textContent = 'Tap again: clears pies, circles and unlocks';
+    armT = setTimeout(disarm, 3000); return;
+  }
+  disarm();
+  S.g = 0; S.t = 0; off = 0; S.lines = 1; S.laps = 0; S.best = 0; S.infinite = false; S.theme = 0; S.shape = 0; S.finish = 0; S.sound = 0; S.auto = false; feyn = false; preview = false;
+  applyTheme(); buildPie(); syncAuto();
+  if (refillT) finishRefill();
+  renderDigits(); renderPie(); if (isLand) layout();
+  save(); closeSheet(); toast('Back to 3.14');
+});
+
+/* ---------- secret: triple-tap "You're at digit…" to jump to a pie ---------- */
+let wt = 0, wn = 0;
+$('where').addEventListener('click', () => {
+  const n = Date.now(); wn = n - wt < 600 ? wn + 1 : 1; wt = n;
+  if (wn >= 3 && $('jump').hidden){
+    $('jump').hidden = false;
+    $('jumpN').value = isLand ? Math.floor(digitOf(S.t) / 100) : Math.floor(S.g / 10);
+    $('jumpN').focus(); $('jumpN').select();
+    toast('Secret unlocked: jump to a pie');
+  }
+});
+function jump(){
+  if ($('jumpN').value.trim() === '3.141592653589'){
+    S.laps = Math.max(S.laps, 314); S.best = Math.max(S.best | 0, 314); S.infinite = true;
+    applyTheme(); buildPie(); renderDigits(); renderPie(); paintSettings(); syncAuto(); save();
+    toast('Wink. Everything unlocked: 314 full circles'); return;
+  }
+  if ($('jumpN').value.trim() === '3.14'){
+    preview = true; applyTheme(); buildPie(); renderPie(); paintSettings(); syncAuto();
+    toast('Preview: every reward unlocked for this visit'); return;
+  }
+  const maxP = Math.floor((Math.floor(PI.length / 10) - 1) / 10);
+  let n = Math.max(0, Math.floor(+$('jumpN').value || 0));
+  if (n > maxP) n = maxP;
+  if (refillT) finishRefill();
+  S.g = n * 10; S.t = charOf(S.g); off = 0; feyn = S.g > 76;
+  renderDigits(); renderPie(); if (isLand) layout();
+  save(); closeSheet(); toast(`Jumped to pie ${fmt(n)}`);
+}
+$('jumpGo').addEventListener('click', jump);
+$('jumpN').addEventListener('keydown', e => { if (e.key === 'Enter') jump(); });
+
+/* ---------- start ---------- */
+function start(d){
+  Object.assign(S, saved, d && d.S ? d.S : {});
+  S.lines = Math.min(10, Math.max(1, S.lines | 0)); S.speed = Math.min(10, Math.max(1, S.speed | 0)); if (!S.v){ S.t = charOf(S.g * 10); S.v = 2; } S.laps = Math.max(0, S.laps | 0); if ((S.v | 0) < 3){ S.best = S.laps; S.infinite = S.laps >= 314; S.v = 3; } delete S.colors; delete S.matrix; S.best = Math.max(S.best | 0, S.laps); delete S.jumped; S.infinite = !!S.infinite; S.theme = Math.min(THEMES.length - 1, Math.max(0, S.theme | 0)); applyTheme();
+  S.shape |= 0; S.finish |= 0; S.sound |= 0; S.auto = !!S.auto; S.autoRate = Math.min(20, Math.max(1, S.autoRate | 0 || 2));
+  buildPie(); renderDigits(); renderPie(); mode(); syncAuto();
+  document.fonts && document.fonts.ready.then(() => { if (isLand) layout(); });
+}
+const h = window.claude?.hot;
+h?.snapshot?.(() => ({S}));
+h?.ready ? h.ready(start) : start(h?.data ?? null);
+}
+</script>
+</body>
+</html>
