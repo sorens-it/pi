@@ -40,14 +40,16 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--cherry);outline
 @keyframes opUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 /* shop */
 .shop{display:grid;gap:8px}
-.shop .sgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.shop button{font:600 15px Outfit,sans-serif;min-height:52px;border-radius:12px;border:1.5px solid var(--line,#ffffff30);background:var(--card,#ffffff12);color:inherit;display:grid;gap:2px;place-items:center;padding:6px 8px;cursor:pointer}
-.shop button small{font:400 12.5px Outfit,sans-serif;opacity:.8}
-.shop button.all{grid-column:1/-1;background:linear-gradient(90deg,#5a2d91,#7a3fc0);color:#fff;border-color:#f7cf4d}
-.shop button.all small{color:#f7cf4d;opacity:1}
-.shop button:disabled{cursor:default;opacity:.6}
 .shop .sn{font-size:13px;opacity:.75;margin:0}
-.shop .clr{justify-self:start;min-height:44px;font-size:13px;border:0;background:none;text-decoration:underline;opacity:.7}
+.shop [hidden],.buy[hidden]{display:none}
+.buy{display:grid;gap:2px;place-items:center;width:100%;min-height:52px;margin:0 0 10px;border-radius:12px;border:1.5px dashed #f7cf4d99;background:#f7cf4d14;color:inherit;font:600 15px Outfit,sans-serif;cursor:pointer;padding:6px 10px}
+.buy small{font:500 12.5px Outfit,sans-serif;color:#f7cf4d}
+.buy.all{margin:0;border:1.5px solid #f7cf4d;border-style:solid;background:linear-gradient(90deg,#5a2d91,#7a3fc0);color:#fff;min-height:56px}
+.shop .clr{font:400 13px Outfit,sans-serif;color:inherit;cursor:pointer;padding:0 4px;justify-self:start;min-height:44px;font-size:13px;border:0;background:none;text-decoration:underline;opacity:.7}
+.fh{margin:16px 0 8px;font-size:16px;font-weight:600}
+.fh:first-of-type{margin-top:4px}
+.tabs .free{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:6px;background:#f7cf4d;color:#24104a;font-size:11px;font-weight:700;letter-spacing:.02em;vertical-align:2px}
+.freenote{margin:0 0 10px;font-size:14px;opacity:.85}
 </style>
 </head>
 <body>
@@ -144,7 +146,7 @@ header{width:100%;display:flex;align-items:center;justify-content:space-between}
 #land:not([hidden])~#toast{bottom:auto;top:14px}
 .sheet{position:fixed;inset:0;background:#0009;display:grid;place-items:end center;z-index:6}
 .sheet[hidden]{display:none}
-.panel{width:min(520px,100%);max-height:100dvh;overflow:auto;background:var(--bg2);border-radius:22px 22px 0 0;padding:20px 20px 26px;display:grid;gap:14px}
+.panel{width:min(520px,100%);max-height:100dvh;overflow:auto;scrollbar-gutter:stable;overscroll-behavior:contain;background:var(--bg2);border-radius:22px 22px 0 0;padding:20px 20px 26px;display:grid;gap:14px}
 .panel h2{margin:0;font-size:24px}
 .lbl{color:var(--mute);font-size:14px;margin-bottom:-6px}
 .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--bg);border-radius:14px;padding:4px}
@@ -214,7 +216,7 @@ html.scene .count b,html.scene .count span,html.scene .hint,html.scene .logo{tex
 .tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;background:var(--bg);border-radius:14px;padding:4px;margin-bottom:-4px}
 .tabs button{flex:0 0 auto;padding:0 14px;border:0;background:none;border-radius:10px;min-height:44px;font-size:15px;white-space:nowrap}
 .tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);font-weight:600}
-.pager{display:flex;align-items:flex-start;overflow-y:hidden;transition:height .2s;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.pager{display:flex;align-items:flex-start;overflow-y:hidden;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
 .pager::-webkit-scrollbar{display:none}
 .pg{flex:0 0 100%;min-width:0;scroll-snap-align:start}
 .pg .sw{margin-top:0}
@@ -252,20 +254,19 @@ html.matrix body{font-family:"DM Mono",ui-monospace,monospace}
     <label class="lbl" for="speed">Scroll speed</label>
     <input type="range" id="speed" min="1" max="10" step="1">
     <div class="tabs" id="tabs" role="tablist">
-      <button role="tab" data-p="0" aria-selected="true">Colors</button><button role="tab" data-p="1" aria-selected="false">Digits</button><button role="tab" data-p="2" aria-selected="false">Bites</button><button role="tab" data-p="3" aria-selected="false">Toppings</button><button role="tab" data-p="4" aria-selected="false">Shapes</button><button role="tab" data-p="5" aria-selected="false">Celebrate</button><button role="tab" data-p="6" aria-selected="false">Finish</button><button role="tab" data-p="7" aria-selected="false">Scenes</button><button role="tab" data-p="8" aria-selected="false">Sounds</button>
+      <button role="tab" data-p="0" aria-selected="true">Free</button><button role="tab" data-p="1" aria-selected="false">Colors</button><button role="tab" data-p="2" aria-selected="false">Digits</button><button role="tab" data-p="3" aria-selected="false">Bites</button><button role="tab" data-p="4" aria-selected="false">Toppings</button><button role="tab" data-p="5" aria-selected="false">Shapes</button><button role="tab" data-p="6" aria-selected="false">Celebrate</button><button role="tab" data-p="7" aria-selected="false">Finish</button>
     </div>
-    <div class="pager" id="pager" tabindex="0" aria-label="Swipe between unlock sections">
-      <section class="pg" aria-label="Colors"><div class="sw" id="swatches"></div></section>
-      <section class="pg" aria-label="Digit styles"><div class="sw" id="digitsP"></div></section>
-      <section class="pg" aria-label="Bites"><div class="sw" id="bites"></div></section>
-      <section class="pg" aria-label="Toppings"><div class="sw" id="toppings"></div></section>
-      <section class="pg" aria-label="Shapes"><div class="sw" id="shapes"></div></section>
-      <section class="pg" aria-label="Celebrations"><div class="sw" id="celebs"></div></section>
+    <div class="pager" id="pager" tabindex="0" aria-label="Swipe between sections">
+      <section class="pg" aria-label="Free: scenes and sounds"><p class="freenote">Free for everyone, right from the start.</p><h3 class="fh">Scenes</h3><div class="sw" id="scenes"></div><h3 class="fh">Sounds</h3><div class="seg2" id="sndMode"><button data-m="tap">Every tap</button><button data-m="pie">Every finished pie</button></div><div class="sw" id="sounds"></div></section>
+      <section class="pg" aria-label="Colors"><button class="buy" data-b="colors" hidden></button><div class="sw" id="swatches"></div></section>
+      <section class="pg" aria-label="Digit styles"><button class="buy" data-b="digits" hidden></button><div class="sw" id="digitsP"></div></section>
+      <section class="pg" aria-label="Bites"><button class="buy" data-b="bites" hidden></button><div class="sw" id="bites"></div></section>
+      <section class="pg" aria-label="Toppings"><button class="buy" data-b="toppings" hidden></button><div class="sw" id="toppings"></div></section>
+      <section class="pg" aria-label="Shapes"><button class="buy" data-b="shapes" hidden></button><div class="sw" id="shapes"></div></section>
+      <section class="pg" aria-label="Celebrations"><button class="buy" data-b="celebs" hidden></button><div class="sw" id="celebs"></div></section>
       <section class="pg" aria-label="Finish"><div class="sw" id="finishes"></div></section>
-      <section class="pg" aria-label="Backgrounds"><div class="sw" id="scenes"></div></section>
-      <section class="pg" aria-label="Sounds"><div class="seg2" id="sndMode"><button data-m="tap">Every tap</button><button data-m="pie">Every finished pie</button></div><div class="sw" id="sounds"></div></section>
     </div>
-    <div class="shop" id="shop"><div class="lbl">Unlock early</div><div class="sgrid" id="shopGrid"></div><p class="sn">Test mode: no real charge. In the Play Store these go through Google Play. Silver, Gold and Rainbow ∞ are earned only.</p><button class="clr" id="shopClear">Clear test purchases</button></div>
+    <div class="shop" id="shop"><button class="buy all" data-b="all" id="buyAll" hidden></button><p class="sn" id="shopNote"></p><button class="clr" id="shopRestore" hidden>Restore purchases</button><button class="clr" id="shopClear">Clear test purchases</button></div>
     <div><div class="lbl">Auto-eat</div><div class="arow"><button id="autoBtn" class="btn" aria-pressed="false">Off</button><input type="range" id="autoRate" min="1" max="20" step="1" aria-label="Auto-eat speed"></div><div id="autoNote" class="anote"></div></div>
     <p id="tease" class="tease" hidden></p>
     <p id="where"></p>
@@ -305,6 +306,9 @@ const THEMES = [
 ];
 const MATRIX = 15;
 let preview = false;
+/* when running inside the Android app, the game talks to it through these */
+const toApp = m => { try { window.ReactNativeWebView && window.ReactNativeWebView.postMessage(JSON.stringify(m)); } catch (e) {} };
+const store = {real: false, test: !window.ReactNativeWebView, prices: {}};
 const PACKS = [['colors', 'Colors', 1, 15], ['digits', 'Digit styles', 16, 30], ['bites', 'Bites', 31, 45], ['toppings', 'Toppings', 46, 60], ['shapes', 'Shapes', 61, 75], ['celebs', 'Celebrations', 76, 90]];
 const bought = at => (S.bought || []).some(id => { const q = PACKS.find(x => x[0] === id); return q && at >= q[2] && at <= q[3]; });
 const unlocked = i => preview || i <= (S.best | 0) || bought(i);
@@ -312,6 +316,7 @@ const isLight = hex => { const n = parseInt(hex.slice(1), 16); return ((n >> 16)
 function applyTheme(){
   let i = S.theme | 0; if (!unlocked(i)) i = 0;
   const t = THEMES[i] || THEMES[0], r = document.documentElement.style;
+  toApp({t: 'bg', c: t[1]});
   document.documentElement.classList.toggle('matrix', i === MATRIX);
   ['--bg','--bg2','--pie','--cherry','--ink','--mute'].forEach((k, j) => r.setProperty(k, t[j + 1]));
   r.colorScheme = isLight(t[1]) ? 'light' : 'dark';
@@ -364,9 +369,10 @@ const save = () => {
   if (isLand === true) S.g = Math.floor(digitOf(Math.max(S.t, 0)) / 10);
   else if (isLand === false) S.t = charOf(S.g * 10);
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {}
+  toApp({t: 'save', d: JSON.stringify(S)});
 };
 
-fetch('pi.txt').then(r => r.ok ? r.text() : '').then(s => {
+(window.PI_TXT ? Promise.resolve(window.PI_TXT) : fetch('pi.txt').then(r => r.ok ? r.text() : '')).then(s => {
   s = s.trim();
   if (s.length > PI.length && s.startsWith(PI.slice(0, 50))){ PI = s; if (isLand === false) renderDigits(); ensureDigits(); }
 }).catch(() => {});
@@ -1147,8 +1153,8 @@ function paintSettings(){
   refreshPreview();
 }
 const sheet = $('sheet');
-document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); paintSettings(); sheet.hidden = false; goPage(page, false); fitPager(); $('close').focus(); }));
-const closeSheet = () => { sheet.hidden = true; $('jump').hidden = true; disarm(); };
+document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); paintSettings(); sheet.hidden = false; goPage(page, false); fitPager(); $('close').focus({preventScroll: true}); sheet.querySelector('.panel').scrollTop = 0; toApp({t: 'sheet', open: true}); }));
+const closeSheet = () => { sheet.hidden = true; $('jump').hidden = true; disarm(); toApp({t: 'sheet', open: false}); };
 $('close').addEventListener('click', closeSheet);
 sheet.addEventListener('click', e => { if (e.target === sheet) closeSheet(); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && !sheet.hidden) closeSheet(); });
@@ -1167,13 +1173,14 @@ const markTab = () => tabs.forEach((t, i) => t.setAttribute('aria-selected', i =
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b){ goPage(+b.dataset.p); showTab(+b.dataset.p); fitPager(); tabsIntoView(); } });
 const pages = [...pager.children], tabRow = $('tabs');
 // the pager is only as tall as the section showing, so short sections (Finish, Sounds) leave no empty gap
-const fitPager = () => { const pgEl = pages[page]; if (pgEl) pager.style.height = pgEl.offsetHeight + 'px'; };
+let fitQ = 0;
+const fitPager = () => { if (fitQ) return; fitQ = requestAnimationFrame(() => { fitQ = 0; const pgEl = pages[page]; if (!pgEl) return; const want = Math.ceil(pgEl.getBoundingClientRect().height), have = parseFloat(pager.style.height) || 0; if (Math.abs(want - have) >= 2) pager.style.height = want + 'px'; }); };
 // keep the chosen tab in view sideways only, so the panel never jumps under the sticky preview
-const showTab = i => { const t = tabs[i]; if (t) tabRow.scrollTo({left: t.offsetLeft - (tabRow.clientWidth - t.offsetWidth) / 2, behavior: 'smooth'}); };
+const showTab = i => { const t = tabs[i]; if (!t) return; const r = t.getBoundingClientRect(), rr = tabRow.getBoundingClientRect(); tabRow.scrollTo({left: tabRow.scrollLeft + (r.left - rr.left) - (rr.width - r.width) / 2, behavior: 'smooth'}); };
 // if the tabs have scrolled up behind the preview, bring them back just below it
 const tabsIntoView = () => { const panel = tabRow.closest('.panel'), pv = $('pv'); if (!panel || !pv) return; const gap = tabRow.getBoundingClientRect().top - pv.getBoundingClientRect().bottom - 8; if (gap < 0) panel.scrollBy({top: gap, behavior: 'smooth'}); };
 pager.addEventListener('scroll', () => { const i = Math.round(pager.scrollLeft / (pager.clientWidth + 16)); if (i !== page){ page = i; markTab(); showTab(i); fitPager(); } }, {passive: true});
-{ const ro = new ResizeObserver(() => fitPager()); ro.observe(pager); pages.forEach(x => ro.observe(x)); }
+{ const ro = new ResizeObserver(() => fitPager()); pages.forEach(x => ro.observe(x)); }
 pager.addEventListener('keydown', e => { if (e.key === 'ArrowRight') goPage(page + 1); if (e.key === 'ArrowLeft') goPage(page - 1); });
 const pickIdx = e => { const b = e.target.closest('button'); return b && !b.disabled ? +b.dataset.i : null; };
 $('shapes').addEventListener('click', e => { const i = pickIdx(e); if (i === null) return; S.shape = i; buildPie(); renderPie(); paintSettings(); save(); pvPop(); });
@@ -1183,7 +1190,14 @@ $('sndMode').addEventListener('click', e => { const b = e.target.closest('button
 $('digitsP').addEventListener('click', e => { const i = pickIdx(e); if (i === null) return; S.digits = i; renderDigits(); if (isLand) layout(); paintSettings(); save(); });
 $('bites').addEventListener('click', e => { const i = pickIdx(e); if (i === null) return; S.bite = i; buildPie(); renderPie(); paintSettings(); save(); previewBite(i); });
 $('toppings').addEventListener('click', e => { const i = pickIdx(e); if (i === null) return; S.topping = i; buildPie(); renderPie(); paintSettings(); save(); pvPop(); });
-$('celebs').addEventListener('click', e => { const i = pickIdx(e); if (i === null) return; S.celeb = i; paintSettings(); save(); const c = CELEBS[i]; if (c[1]){ const r = pv.getBoundingClientRect(); c[1](r.left + r.width / 2, r.top + r.height / 2, false); } else pvPop(); });
+$('celebs').addEventListener('click', e => { const i = pickIdx(e); if (i === null) return; S.celeb = i; paintSettings(); save(); previewCeleb(i); });
+// celebrations are full-size, so in Settings they play in the middle of the screen (where there's room), with the preview pie joining in
+function previewCeleb(i){
+  const c = CELEBS[i]; pvPop(); if (!c[1]) return;
+  const r = pv.getBoundingClientRect(), px = r.left + r.width / 2, py = r.top + r.height / 2;
+  if (c[0] === 'Pie toss'){ pv.animate([{transform: 'none'}, {transform: 'translateY(-60%) rotate(200deg) scale(.7)', offset: .4}, {transform: 'translateY(40%) scale(.7)', offset: .41}, {transform: 'none'}], {duration: 900, easing: 'cubic-bezier(.3,.6,.4,1)'}); setTimeout(() => emit(px, py, 18, {color: ['#f3dcb0', '#fff'], speed: 160, g: 500, life: .9, size: 5}), 650); return; }
+  c[1](innerWidth / 2, Math.max(py, innerHeight * .45), false);
+}
 $('scenes').addEventListener('click', e => { const i = pickIdx(e); if (i === null) return; S.bg = i; updateScene(); paintSettings(); save(); });
 $('autoBtn').addEventListener('click', () => { S.auto = !S.auto; audio(); paintSettings(); syncAuto(); save(); });
 $('autoRate').addEventListener('input', e => { S.autoRate = +e.target.value; paintSettings(); syncAuto(); save(); });
@@ -1239,17 +1253,32 @@ $('jumpN').addEventListener('keydown', e => { if (e.key === 'Enter') jump(); });
 /* ---------- shop: unlock a section early ---------- */
 function paintShop(){
   const own = id => (S.bought || []).includes(id), all = PACKS.every(q => own(q[0]) || (S.best | 0) >= q[3]);
-  $('shopGrid').innerHTML = PACKS.map(([id, name, a, b]) => { const done = own(id) || (S.best | 0) >= b; return `<button data-b="${id}"${done ? ' disabled' : ''}>${name}<small>${own(id) ? 'Owned' : (S.best | 0) >= b ? 'Earned' : '$3.14'}</small></button>`; }).join('')
-    + `<button class="all" data-b="all"${all ? ' disabled' : ''}>Everything<small>${all ? (PACKS.every(q => (S.best | 0) >= q[3]) ? 'Earned' : 'Owned') : '$13.14 · all six sections'}</small></button>`;
-  $('shopClear').hidden = !(S.bought || []).length;
+  // each section's button disappears once that section is unlocked (bought or earned)
+  document.querySelectorAll('.pg .buy').forEach(b => { const q = PACKS.find(x => x[0] === b.dataset.b); const done = own(q[0]) || (S.best | 0) >= q[3]; b.hidden = done; if (!done) b.innerHTML = `Unlock all ${q[1].toLowerCase()} now<small>${store.prices[q[0]] || '$3.14'}</small>`; });
+  $('buyAll').hidden = all; if (!all) $('buyAll').innerHTML = `Unlock everything<small>${store.prices.all || '$13.14'} · all six sections</small>`;
+  $('shopNote').hidden = all;
+  $('shopClear').hidden = store.real || !(S.bought || []).length;
+  $('shopRestore').hidden = !store.real;
+  $('shopNote').textContent = store.real ? 'Purchases go through Google Play. Silver, Gold and Rainbow ∞ are earned only.' : 'Test mode: no real charge. In the Play Store these go through Google Play. Silver, Gold and Rainbow ∞ are earned only.';
 }
-$('shopGrid').addEventListener('click', e => {
-  const b = e.target.closest('button[data-b]'); if (!b || b.disabled) return;
+$('sheet').addEventListener('click', e => {
+  const b = e.target.closest('button.buy[data-b]'); if (!b || b.hidden) return;
+  if (store.real){ toApp({t: 'buy', id: b.dataset.b}); return; }
+  if (!store.test){ toApp({t: 'retry'}); toast('The Google Play store isn\'t ready yet. Check your connection and try again.'); return; }
   const ids = b.dataset.b === 'all' ? PACKS.map(q => q[0]) : [b.dataset.b];
   S.bought = [...new Set([...(S.bought || []), ...ids])];
   applyTheme(); buildPie(); renderDigits(); renderPie(); paintSettings(); save();
   toast(b.dataset.b === 'all' ? 'Test purchase: everything unlocked' : `Test purchase: ${PACKS.find(q => q[0] === ids[0])[1]} unlocked`);
 });
+$('shopRestore').addEventListener('click', () => { toApp({t: 'restore'}); toast('Checking Google Play…'); });
+// the app calls these: prices when Google Play is ready, owned packs after a purchase or restore
+window.piStore = {
+  test(){ store.test = true; if (!sheet.hidden) paintShop(); },
+  ready(prices){ store.real = true; store.prices = prices || {}; if (!sheet.hidden) paintShop(); },
+  owned(ids, quiet){ const before = (S.bought || []).length; S.bought = [...new Set([...(S.bought || []), ...ids.filter(id => PACKS.some(q => q[0] === id))])]; applyTheme(); buildPie(); renderDigits(); renderPie(); paintSettings(); save(); if (!quiet && S.bought.length > before) toast('Thank you! Unlocked'); },
+  say(t){ toast(t); }
+};
+window.piBack = () => { if (!sheet.hidden){ closeSheet(); return true; } return false; };
 $('shopClear').addEventListener('click', () => { S.bought = []; applyTheme(); buildPie(); renderDigits(); renderPie(); paintSettings(); save(); toast('Test purchases cleared'); });
 
 /* ---------- launch opener: ORO, Sorens.IT, then the pie (every launch) ---------- */
